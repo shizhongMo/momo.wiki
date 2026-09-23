@@ -2,7 +2,7 @@ Ipt230 canfd 的移植和can盒抓包环境和问题
 1.	Can 盒的抓包环境，
 Can 盒有两个端口，分别是 CAN0 和 CAN1 ，一般使用一路 CAN0，如图：
  
-Can0端口直接接上DB9 端口引出两个采集 can 差分信号采集线，这个两个线接到 can 的 can_h 和 can_l 而不是 can_tx 和 can_rx。can_tx 和 can_rx 是主控的 can 外设直接出来接到 can phy 的，而 can_h 和 can_l 是 phy 直接出来 can 差分信号；
+Can0端口直接接上DB9 端口引出两个采集 can 差分信号采集线(引脚7是H，引脚2是L，引脚3是GND)，这个两个线接到 can 的 can_h 和 can_l 而不是 can_tx 和 can_rx。can_tx 和 can_rx 是主控的 can 外设直接出来接到 can phy 的，而 can_h 和 can_l 是 phy 直接出来 can 差分信号；
 2.	打开 Can 盒的抓包软件,进行设置
  
  
