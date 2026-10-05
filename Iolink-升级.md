@@ -59,4 +59,8 @@ IOLFW_Creator.exe 携带必须的参数，如图：
  
 
 
+下面是升级工具下面的 create.bat 脚本
+IOLFW_Creator.exe -vid 1625 -idp "IPT_IO-Link_Module" -fr 0.12 -vn INOVANCE -pid IPT210-A-IL-CM -pn "IPT210-A-IL-CM" -rd 2024-06-18 -c "inovance" -fn IPT210-A-IL-CM-V1.2-240618s.bin  -v "V1.2"
+pause
+
 
