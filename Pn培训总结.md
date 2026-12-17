@@ -75,8 +75,8 @@ I/O子模块,子模块列表由GSD文件定义
 (1)	AR (Application Relation):控制器与设备间的通信"容器",由Connect 帧建立,携带发送时钟、看门狗、减载比等通信参数
 (2)	CR (Communication Relation):AR内的具体数据通道,一个AR可同时承载多条CR
 (3)	IOCR:循环过程数据通道(RT/IRT帧),提供者/消费者模型,输入、输出各一条(就是过程数据的CR);
-(4)	记录CR:非周期参数读写通道(Read/Write),用于组态与诊断数据(UDP帧)
-(5)	报警CR:报警上报与确认通道,分高、低优先级两个队列（ALM帧）
+(4)	记录CR:非周期参数读写通道(Read/Write),用于组态与诊断数据(UDP帧传输)
+(5)	报警CR:报警上报与确认通道,分高、低优先级两个队列（Alarm帧传输）
 (6)	生命周期:Connect建立→Write参数化→控制器ParEnd→设备Appl Ready→数据交换→Release释放
 
 启动过程：
@@ -88,11 +88,21 @@ I/O子模块,子模块列表由GSD文件定义
 
 系统启动：
  
-(1)	Connect帧:建立一个AR以及组态的CR(IOCR、诊断CR…)
+总结对照表
+阶段        	帧名          			方向   				类型
+连接建立   Connect.req   				主→从   			Connect
+连接建立   Connect.rsp   				从→主   			Connect
+参数下发   Write.req / Write.rsp   			主→从 / 从→主   	RPC
+参数结束   End_of_Par.req (DControl)   	主→从   			Control
+参数结束   End_of_Par.rsp (DControl)   		从→主   			Control
+应用就绪   Appl. Ready (CControl.req)   	从→主   			Control
+应用就绪   Appl. Ready.rsp (CControl.rsp)   主→从   			Control
+周期通信   Input/Output Data   			从→主 / 主→从   	PNIO-PS
+(1)	Connect帧:建立一个AR以及组态的CR(IOCR、记录CR、诊断CR…)
 (2)	Write帧:参数化所有已组态的子模块：同步参数、环网参数、端口参数、模块参数、功能码写参数；
 (3)	Par End帧（参数化结束准备控制过程数据主站给从站control帧）:控制器参数化结束检查
 (4)	Appl Ready帧（从站给主站的control帧）:设备参数化结束检查
-
+注意：抓帧的时候其实还没有到周期通信的时候主站和从站也会发过程数据帧，只是这个时候的帧是状态IOPS和IOCS 是bad的不是good的；
 实时通信（RT）
  
 特点:
@@ -562,6 +572,7 @@ Write response 写响应帧就是对我们具体写入的参数进行响应是�
  
 
 主站发起 Control request 控制帧给从站（PLC 发 Control(4)）
+就是DControl帧(Device 被控制（主站指挥从站）),常见说是End_of_Par：主站告诉从站我的参数下发完了，你开始应用吧；
  
 SessionKey = 58839：当前 CM 会话号。
 
@@ -576,6 +587,7 @@ PrmBegin = No PrmBegin (0)：这不是参数开始帧，而是参数结束帧。
 这帧只表达一件事：参数写完了，参数化阶段到此结束，不等于已经进入 RUN过程数据跑起来，还要等从站回复是否接受和从站发控制帧给主站。
 
 从站回复主站 Control response 
+从站回复DControl.rsp  从站 → 主站   "参数已应用，硬件就绪"
  
 解析为 ControlCommand = 0x0008  Done ：
 PrmEnd = 0：响应里不再置请求侧的 PrmEnd 位。
@@ -589,6 +601,7 @@ PrmBegin = 0：不是参数开始。
 所以含义很明确：设备已经接受并处理完 PLC 下发的参数，回了 ParameterEnd Done。
 
 从站发起 Control request 控制帧给主站（从站 发 Control(4)）
+CControl.req   Controller Control Request(控制器被通知)   从站 → 主站   "我已经准备好进行数据通信了"（即 Appl. Ready）
  
 ControlCommand = 0x0002：
 PrmEnd = 0：不是参数结束
@@ -600,6 +613,7 @@ ReadyForRT Class 3 = 0：这里没有宣告 RT Class 3 就绪
 PrmBegin = 0：不是参数开始
 
 主站回复从站 Control response 
+CControl.rsp | Controller Control Response | 主站 → 从站 | "收到，我们开始周期通信"
  
 ControlCommand = 0x0008
 解析为  Done ：
